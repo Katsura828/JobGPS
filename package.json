@@ -1,11 +1,14 @@
 {
-  "name": "interview-experience-parser",
-  "version": "1.0.0",
-  "description": "AI驱动的面试经验解析器 - 将面试复盘转化为能力诊断与备考计划",
+  "name": "jobgps-ai",
+  "version": "2.0.0",
+  "description": "AI面试教练 - 把面经变成能力诊断与行动方案",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   },
   "dependencies": {
     "cors": "^2.8.5",
