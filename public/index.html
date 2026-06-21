@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobGPS AI — AI面试教练</title>
+<style>
+/* ===== CSS Reset ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Brand — new purple accent */
+  --accent: #7C5CFC;
+  --accent-hover: #6A4FE8;
+  --accent-light: rgba(124, 92, 252, 0.12);
+  --accent-glow: rgba(124, 92, 252, 0.25);
+
+  /* Semantic */
+  --danger: #EF4444;
+  --danger-light: rgba(239, 68, 68, 0.1);
+  --success: #10B981;
+  --success-light: rgba(16, 185, 129, 0.1);
+  --warning: #F59E0B;
+  --warning-light: rgba(245, 158, 11, 0.1);
+
+  /* Text */
+  --text-primary: #1E1E2E;
+  --text-secondary: #5B5B7A;
+  --text-muted: #9090A8;
+
+  /* Glass — original glass morphism */
+  --glass-bg: rgba(255,255,255,0.55);
+  --glass-border: rgba(255,255,255,0.35);
+  --glass-shadow: 0 8px 32px rgba(0,0,0,0.06);
+  --glass-shadow-hover: 0 12px 40px rgba(0,0,0,0.1);
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+
+  /* Typography */
+  --font: 'Inter', 'SF Pro', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', monospace;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-spring: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ===== Base — original gradient ===== */
+body {
+  font-family: var(--font);
+  color: var(--text-primary);
+  min-height: 100vh;
+  background: linear-gradient(160deg, #72749A 0%, #8B8FBE 20%, #B8B8D8 40%, #E8DFE0 65%, #FFF5DF 100%);
+  background-attachment: fixed;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; right: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(255,255,255,0.25) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -150px; left: -150px;
+  width: 450px; height: 450px;
+  background: radial-gradient(circle, rgba(124,92,252,0.08) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== Layout ===== */
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+/* ===== Glass Card ===== */
+.glass-card, .card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+  transition: all var(--transition);
+}
+.glass-card:hover, .card--interactive:hover {
+  box-shadow: var(--glass-shadow-hover);
+}
+.card--highlight {
+  border-color: rgba(124,92,252,0.4);
+  box-shadow: 0 8px 32px rgba(124,92,252,0.08);
+}
+
+/* ===== Tag System ===== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.tag--danger  { background: var(--danger-light);  color: var(--danger); }
+.tag--warning { background: var(--warning-light); color: #B45309; }
+.tag--success { background: var(--success-light); color: #059669; }
+.tag--primary { background: var(--accent-light); color: var(--accent); }
+.tag--muted   { background: rgba(0,0,0,0.05); color: var(--text-muted); }
+
+/* ===== Progress Bar ===== */
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+.progress-bar__fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), #9B8CFF);
+  transition: width 0.6s var(--transition-spring);
+}
+.progress-bar__fill--danger  { background: linear-gradient(90deg, var(--danger), #FB923C); }
+.progress-bar__fill--warning { background: linear-gradient(90deg, var(--warning), #F59E0B); }
+.progress-bar__fill--success { background: linear-gradient(90deg, var(--success), #34D399); }
+
+/* ===== Brand ===== */
+.brand {
+  text-align: center;
+  padding: 36px 24px 28px;
+  margin-bottom: 24px;
+}
+.brand-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, var(--accent), #9B8CFF);
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.brand h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+.brand .tagline { font-size: 0.9rem; color: var(--text-secondary); margin-top: 4px; }
+
+/* ===== Input ===== */
+.input-section { padding: 24px; margin-bottom: 20px; }
+.input-group { margin-bottom: 18px; }
+.input-group:last-of-type { margin-bottom: 0; }
+.input-group label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 8px; }
+.input-group .hint { font-size: 0.78rem; color: var(--text-muted); font-weight: 400; margin-left: 4px; }
+.input-field {
+  width: 100%;
+  padding: 13px 16px;
+  font-size: 0.95rem;
+  font-family: var(--font);
+  background: rgba(255,255,255,0.7);
+  border: 1.5px solid rgba(255,255,255,0.4);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: all var(--transition);
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.input-field::placeholder { color: var(--text-muted); }
+.input-field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-light);
+  background: rgba(255,255,255,0.9);
+}
+textarea.input-field { min-height: 200px; resize: vertical; line-height: 1.8; }
+
+/* ===== Buttons ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 24px; font-size: 0.9rem; font-weight: 600;
+  font-family: var(--font); border: none; border-radius: var(--radius-sm);
+  cursor: pointer; transition: all var(--transition); white-space: nowrap; text-decoration: none;
+}
+.btn-primary {
+  background: var(--accent); color: #fff;
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 6px 20px var(--accent-glow); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary {
+  background: rgba(255,255,255,0.6); color: var(--text-primary);
+  border: 1px solid rgba(0,0,0,0.08);
+}
+.btn-secondary:hover { background: rgba(255,255,255,0.85); transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--text-secondary); padding: 8px 16px; font-weight: 500; }
+.btn-ghost:hover { color: var(--accent); background: var(--accent-light); }
+.btn-danger-text { background: transparent; color: var(--danger); padding: 8px 16px; font-weight: 500; font-size: 0.85rem; }
+.btn-danger-text:hover { background: var(--danger-light); border-radius: 8px; }
+.btn-sm { padding: 8px 16px; font-size: 0.83rem; }
+.btn-block { display: flex; width: 100%; }
+.btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+
+/* ===== Settings ===== */
+.settings-toggle { text-align: right; margin-bottom: 4px; }
+.settings-toggle button {
+  font-size: 0.8rem; color: var(--text-muted); background: none; border: none;
+  cursor: pointer; font-family: var(--font); padding: 4px 8px;
+}
+.settings-toggle button:hover { color: var(--accent); }
+.settings-panel {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s ease, margin 0.4s ease;
+  margin-bottom: 0;
+}
+.settings-panel.open { max-height: 320px; margin-bottom: 16px; }
+.settings-panel .input-field { font-size: 0.85rem; padding: 10px 14px; font-family: var(--font-mono); }
+.provider-btn {
+  flex: 1; padding: 10px; border-radius: 20px;
+  border: 1.5px solid rgba(0,0,0,0.1);
+  background: #fff; font-size: 0.82rem; font-weight: 600;
+  cursor: pointer; font-family: var(--font); transition: all var(--transition);
+}
+.provider-btn:not(.active) { background: transparent; border-color: rgba(0,0,0,0.06); font-weight: 500; color: var(--text-secondary); }
+.provider-btn.active { box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+/* ===== Loading ===== */
+.loading-overlay { display: none; text-align: center; padding: 40px 24px; }
+.loading-overlay.active { display: block; }
+.pulse-dot {
+  width: 48px; height: 48px; margin: 0 auto 20px; border-radius: 50%;
+  background: var(--accent); animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.5; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+.loading-steps { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.loading-step { font-size: 0.9rem; color: var(--text-muted); transition: all 0.4s ease; }
+.loading-step.active { color: var(--accent); font-weight: 600; }
+.loading-step.done { color: var(--success); }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed; top: 24px; left: 50%;
+  transform: translateX(-50%) translateY(-120px);
+  background: #1E1E2E; color: #fff; padding: 12px 24px;
+  border-radius: 30px; font-size: 0.9rem; font-weight: 500;
+  z-index: 1000; box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===== Page Visibility ===== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== Tab Bar ===== */
+.tab-bar {
+  display: flex; gap: 4px; padding: 4px;
+  background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border); border-radius: var(--radius-md);
+  margin-bottom: 20px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.tab-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 18px; border: none; background: transparent;
+  border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 500;
+  font-family: var(--font); color: var(--text-muted); cursor: pointer;
+  white-space: nowrap; transition: all var(--transition);
+}
+.tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.5); }
+.tab-btn--active {
+  background: #fff; color: var(--accent); font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.tab-icon { font-size: 1rem; }
+
+/* ===== Tab Panel ===== */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== Score Card ===== */
+.score-card {
+  display: flex; align-items: center; gap: 24px;
+  padding: 28px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.score-ring-wrap { position: relative; flex-shrink: 0; }
+.score-ring-text {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.score-number { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.score-total { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+.score-info { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 200px; }
+.score-percentile { font-size: 1rem; font-weight: 600; }
+.score-percentile strong { color: var(--accent); font-weight: 800; }
+.score-recommendation {
+  font-size: 0.85rem; color: var(--text-secondary);
+  padding: 8px 14px; background: var(--accent-light); border-radius: var(--radius-sm);
+  line-height: 1.4;
+}
+.score-strengths, .score-gaps-preview { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.score-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* ===== Result Sections ===== */
+.section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.section-title .emoji { font-size: 1.3rem; }
+.summary-banner {
+  padding: 20px 24px; margin-bottom: 20px;
+  border-left: 4px solid var(--accent);
+}
+
+/* ===== Capability Grid ===== */
+.capability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px; margin-bottom: 20px;
+}
+.cap-card {
+  padding: 20px; border-radius: var(--radius-md);
+  background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  transition: all var(--transition); position: relative; overflow: hidden;
+}
+.cap-card:hover { transform: translateY(-2px); box-shadow: var(--glass-shadow-hover); }
+.cap-card.weakness {
+  border-color: rgba(239,68,68,0.35);
+  background: rgba(255,245,245,0.55);
+}
+.cap-card .cap-name { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
+.cap-card .cap-comment { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 10px; }
+.cap-card .cap-improve {
+  font-size: 0.8rem; color: var(--accent); margin-top: 10px;
+  padding: 8px 12px; background: var(--accent-light); border-radius: var(--radius-sm); line-height: 1.4;
+}
+.cap-score-bar { height: 6px; border-radius: 3px; background: rgba(0,0,0,0.06); overflow: hidden; }
+.cap-score-fill { height: 100%; border-radius: 3px; transition: width 0.8s var(--transition-spring); }
+.score-1, .score-2 { background: linear-gradient(90deg, var(--danger), #FB923C); }
+.score-3 { background: linear-gradient(90deg, var(--warning), #F59E0B); }
+.score-4 { background: linear-gradient(90deg, #34D399, var(--success)); }
+.score-5 { background: linear-gradient(90deg, var(--success), #059669); }
+.cap-score-label { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 0.78rem; color: var(--text-muted); }
+
+/* ===== Evidence Chain ===== */
+.evidence-chain { margin-top: 12px; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 12px; }
+.evidence-toggle { font-size: 0.82rem; font-weight: 600; color: var(--accent); cursor: pointer; list-style: none; display: flex; align-items: center; gap: 4px; user-select: none; }
+.evidence-toggle::-webkit-details-marker { display: none; }
+.evidence-toggle::before { content: '▸'; display: inline-block; transition: transform var(--transition-fast); font-size: 0.7rem; }
+details[open] > .evidence-toggle::before { transform: rotate(90deg); }
+.evidence-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.evidence-section h5 { font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.evidence-section blockquote {
+  font-size: 0.83rem; background: rgba(0,0,0,0.02); padding: 10px 14px;
+  border-radius: var(--radius-sm); border-left: 3px solid rgba(0,0,0,0.1); line-height: 1.6; font-style: italic;
+}
+.checklist { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.checklist li { font-size: 0.81rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.checklist li.met { color: var(--success); }
+.tag--missed { font-size: 0.65rem; background: var(--danger-light); color: var(--danger); padding: 1px 6px; border-radius: var(--radius-full); font-weight: 600; }
+.good-example {
+  font-size: 0.83rem; background: var(--success-light); padding: 10px 14px;
+  border-radius: var(--radius-sm); line-height: 1.6;
+}
+
+/* ===== Highlights / Lowlights ===== */
+.hl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+.hl-box { padding: 18px; border-radius: var(--radius-md); }
+.hl-box.good { background: var(--success-light); border: 1px solid rgba(16,185,129,0.25); }
+.hl-box.bad { background: var(--danger-light); border: 1px solid rgba(239,68,68,0.25); }
+.hl-box h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.hl-box li { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px; margin-left: 18px; }
+
+/* ===== Gap List ===== */
+.gap-list { display: flex; flex-direction: column; gap: 14px; }
+.gap-item {
+  padding: 20px; border-radius: var(--radius-md);
+  background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+}
+.gap-item .gap-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.gap-item .gap-rank {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--danger); color: #fff; font-size: 0.78rem; font-weight: 700; flex-shrink: 0;
+}
+.gap-item .gap-name { font-size: 1rem; font-weight: 700; }
+.gap-item .gap-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.gap-item .gap-level-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.gap-item .gap-level-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); min-width: 50px; }
+.gap-item .gap-why, .gap-item .gap-improve { font-size: 0.83rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.5; }
+
+/* ===== Radar ===== */
+.radar-chart-container { width: 100%; height: 400px; }
+
+/* ===== Role Profile Table ===== */
+.rp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.rp-table th, .rp-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.rp-table th { font-weight: 600; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.level-pill { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.level-weak   { background: var(--danger-light);  color: var(--danger); }
+.level-ok     { background: var(--warning-light); color: #B45309; }
+.level-good   { background: var(--success-light); color: #059669; }
+.level-great  { background: var(--accent-light); color: var(--accent); }
+
+/* ===== Study Plan ===== */
+.plan-tabs {
+  display: flex; gap: 4px; padding: 4px;
+  background: rgba(0,0,0,0.04); border-radius: 20px;
+  margin-bottom: 20px; width: fit-content;
+}
+.plan-tab {
+  padding: 9px 20px; border: none; background: transparent; border-radius: 20px;
+  font-size: 0.85rem; font-weight: 500; font-family: var(--font);
+  cursor: pointer; transition: all var(--transition); color: var(--text-muted); white-space: nowrap;
+}
+.plan-tab.active { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); font-weight: 600; color: var(--text-primary); }
+.plan-tab:hover:not(.active) { color: var(--text-primary); }
+
+/* ===== Week Timeline ===== */
+.week-timeline { position: relative; display: flex; flex-direction: column; gap: 20px; }
+.week-timeline::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 2px; background: rgba(0,0,0,0.08); }
+.week-block {
+  position: relative; padding: 16px 20px 16px 48px;
+  background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border); border-radius: var(--radius-md);
+}
+.week-block::before {
+  content: ''; position: absolute; left: 6px; top: 22px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--accent);
+}
+.week-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.week-title { font-size: 1rem; font-weight: 700; }
+.week-goal { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px; }
+.week-progress { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,0.06); }
+.week-progress-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+.week-progress .progress-bar { flex: 1; }
+
+/* ===== Task Items ===== */
+.task-list { display: flex; flex-direction: column; gap: 8px; }
+.task-item { display: flex; align-items: flex-start; gap: 10px; }
+.task-item--done .task-text { text-decoration: line-through; color: var(--text-muted); }
+.task-checkbox { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; }
+.task-checkbox input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  width: 20px; height: 20px; border: 2px solid rgba(0,0,0,0.15);
+  border-radius: 6px; cursor: pointer; flex-shrink: 0; transition: all var(--transition); position: relative;
+}
+.task-checkbox input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.task-checkbox input[type="checkbox"]:checked::after {
+  content: ''; position: absolute; left: 5px; top: 2px;
+  width: 6px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.task-text { font-size: 0.85rem; line-height: 1.4; }
+
+/* ===== Resource Card ===== */
+.resource-card {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; background: rgba(255,255,255,0.6);
+  border: 1px solid rgba(0,0,0,0.08); border-radius: var(--radius-sm);
+  font-size: 0.78rem; text-decoration: none; color: var(--text-secondary);
+  transition: all var(--transition); margin-top: 4px;
+}
+.resource-card:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.resource-icon { font-size: 0.85rem; }
+
+/* ===== History ===== */
+.history-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.history-list { display: flex; flex-direction: column; gap: 12px; }
+.history-item {
+  padding: 18px 20px; border-radius: var(--radius-md);
+  background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border); cursor: pointer; transition: all var(--transition);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.history-item:hover { transform: translateY(-2px); box-shadow: var(--glass-shadow-hover); border-color: var(--accent); }
+.hi-date { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; }
+.hi-title { font-size: 0.95rem; font-weight: 600; }
+.hi-weakness-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.hi-tag { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; background: var(--danger-light); color: var(--danger); }
+.history-empty { text-align: center; padding: 48px 24px; }
+.history-empty .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+.history-empty p { color: var(--text-muted); font-size: 0.95rem; }
+
+/* ===== Confirm Dialog ===== */
+.confirm-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.35); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  z-index: 999; align-items: center; justify-content: center;
+}
+.confirm-overlay.show { display: flex; }
+.confirm-dialog {
+  background: #fff; border-radius: var(--radius-lg); padding: 28px;
+  max-width: 400px; width: 90vw; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+}
+.confirm-dialog h3 { font-size: 1.15rem; margin-bottom: 12px; }
+.confirm-dialog p { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px; line-height: 1.5; }
+
+/* ===== Empty State ===== */
+.empty-state {
+  text-align: center; padding: 48px 24px;
+  background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+}
+.empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-state p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px; }
+
+/* ===== Animations ===== */
+.fade-in-up { animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.delay-1 { animation-delay: 0.05s; } .delay-2 { animation-delay: 0.12s; }
+.delay-3 { animation-delay: 0.19s; } .delay-4 { animation-delay: 0.26s; } .delay-5 { animation-delay: 0.33s; }
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 3px; }
+
+/* ===== Responsive ===== */
+@media (max-width: 640px) {
+  .container { padding: 16px 12px 40px; }
+  .brand { padding: 28px 16px 20px; }
+  .brand h1 { font-size: 1.3rem; }
+  .brand-icon { width: 44px; height: 44px; font-size: 24px; }
+  .section-title { font-size: 1rem; }
+  .hl-grid { grid-template-columns: 1fr; }
+  .capability-grid { grid-template-columns: 1fr; }
+  .history-header { flex-direction: column; align-items: flex-start; }
+  .btn-row { flex-direction: column; }
+  .btn-row .btn { width: 100%; }
+  .tab-bar { gap: 2px; }
+  .tab-btn { padding: 8px 12px; font-size: 0.78rem; }
+  .tab-btn .tab-label-text { display: none; }
+  .score-card { flex-direction: column; text-align: center; }
+  .radar-chart-container { height: 300px; }
+  .plan-tabs { width: 100%; }
+  .plan-tab { flex: 1; text-align: center; padding: 9px 12px; font-size: 0.8rem; }
+}
+@media (min-width: 1200px) {
+  .container { max-width: 960px; }
+  .capability-grid { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <div class="toast" id="toast"></div>
+
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-dialog">
+      <h3>⚠️ 确认清空</h3>
+      <p>将删除所有历史分析记录，此操作不可撤销。</p>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn btn-secondary btn-sm" onclick="closeConfirm()">取消</button>
+        <button class="btn btn-primary btn-sm" style="background:var(--danger);" onclick="confirmClear()">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: HOME -->
+  <div class="page active" id="page-home">
+    <div class="glass-card brand fade-in-up">
+      <div class="brand-icon">🧠</div>
+      <h1>JobGPS AI</h1>
+      <p class="tagline">AI 面试教练 — 把面经变成行动方案</p>
+    </div>
+
+    <div class="glass-card input-section fade-in-up delay-1">
+      <div class="input-group">
+        <label>🎯 目标岗位 <span class="hint">如：AI产品经理、后端开发工程师</span></label>
+        <input type="text" class="input-field" id="inputJob" placeholder="输入你正在面试或准备面试的岗位名称…" maxlength="100">
+      </div>
+      <div class="input-group">
+        <label>📝 面经内容 <span class="hint">粘贴你的面试复盘、面经或问题列表</span></label>
+        <textarea class="input-field" id="inputNotes" placeholder="把你经历的面试过程、被问到的问题、你的回答、当时的感受都写在这里……
+
+例如：
+- 面试官问了哪些问题？
+- 你是怎么回答的？
+- 哪些问题你觉得答得好？哪些卡壳了？
+- 面试官有没有追问或纠正你？
+- 整体的感受如何？"></textarea>
+      </div>
+
+      <div class="settings-toggle">
+        <button onclick="toggleSettings()" id="settingsBtn">⚙️ API 设置</button>
+      </div>
+      <div class="settings-panel" id="settingsPanel">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button class="provider-btn active" id="btnAnthropic" onclick="switchProvider('anthropic')">🔮 Anthropic</button>
+          <button class="provider-btn" id="btnDeepseek" onclick="switchProvider('deepseek')">🐋 DeepSeek</button>
+        </div>
+        <div id="keyGroupAnthropic">
+          <input type="password" class="input-field" id="inputAnthropicKey" placeholder="输入 Anthropic API Key (sk-ant-...)" autocomplete="off">
+        </div>
+        <div id="keyGroupDeepseek" style="display:none;">
+          <input type="password" class="input-field" id="inputDeepseekKey" placeholder="输入 DeepSeek API Key (sk-...)" autocomplete="off">
+        </div>
+        <div style="font-size:0.73rem;color:var(--text-muted);margin-top:8px;">🔒 Key 仅保存在你的浏览器本地</div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="submitBtn" onclick="startAnalysis()">✨ 开始分析</button>
+      <div style="text-align:center;margin-top:14px;">
+        <a href="#history" class="btn btn-ghost btn-sm">📋 查看历史记录</a>
+      </div>
+    </div>
+
+    <div class="glass-card loading-overlay" id="loadingOverlay">
+      <div class="pulse-dot"></div>
+      <div class="loading-steps">
+        <div class="loading-step" id="step1">🔍 正在识别能力标签…</div>
+        <div class="loading-step" id="step2">📊 正在构建岗位能力画像…</div>
+        <div class="loading-step" id="step3">📋 正在生成学习计划…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: RESULT (5-Tab) -->
+  <div class="page" id="page-result">
+    <div id="resultContent"></div>
+  </div>
+
+  <!-- PAGE: HISTORY (standalone) -->
+  <div class="page" id="page-history">
+    <div class="history-header fade-in-up">
+      <h2 style="font-size:1.3rem;">📋 历史分析记录</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="navigateTo('home')">➕ 新建分析</button>
+        <button class="btn btn-danger-text btn-sm" id="clearAllBtn" onclick="showConfirm()">🗑 清空全部</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+    <div class="history-empty" id="historyEmpty" style="display:none;">
+      <div class="empty-icon">📭</div>
+      <p>还没有分析记录</p>
+      <button class="btn btn-primary btn-sm" style="margin-top:16px;" onclick="navigateTo('home')">开始第一次分析</button>
+    </div>
+  </div>
+
+  <!-- PAGE: DETAIL (read-only) -->
+  <div class="page" id="page-detail">
+    <div style="margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;" class="fade-in-up">
+      <button class="btn btn-secondary btn-sm" onclick="navigateTo('history')">← 返回历史</button>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('home')">➕ 新建分析</button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+const state = {
+  currentAnalysis: null,
+  history: [],
+  apiKey: '',
+  deepseekKey: '',
+  provider: 'anthropic',
+  activeTab: 'overview',
+  activePlan: 'fastTrack',
+  taskProgress: {},
+};
+
+// ===== PERSISTENCE =====
+function loadHistory() {
+  try { const raw = localStorage.getItem('interview_analyzer_history'); if (raw) state.history = JSON.parse(raw); } catch (e) {}
+}
+function saveHistory() {
+  try { localStorage.setItem('interview_analyzer_history', JSON.stringify(state.history)); } catch (e) {}
+}
+function loadTaskProgress() {
+  try { const raw = localStorage.getItem('jobgps_task_progress'); if (raw) state.taskProgress = JSON.parse(raw); } catch (e) {}
+}
+function saveTaskProgress() {
+  try { localStorage.setItem('jobgps_task_progress', JSON.stringify(state.taskProgress)); } catch (e) {}
+}
+function setTaskProgress(taskId, checked) {
+  state.taskProgress[taskId] = checked;
+  saveTaskProgress();
+}
+function loadApiKey() {
+  state.apiKey = localStorage.getItem('interview_analyzer_api_key') || '';
+  state.deepseekKey = localStorage.getItem('interview_analyzer_deepseek_key') || '';
+  state.provider = localStorage.getItem('interview_analyzer_provider') || 'anthropic';
+  const akEl = document.getElementById('inputAnthropicKey');
+  if (akEl) akEl.value = state.apiKey;
+  const dkEl = document.getElementById('inputDeepseekKey');
+  if (dkEl) dkEl.value = state.deepseekKey;
+  switchProvider(state.provider);
+}
+function saveApiKey(key) { state.apiKey = key; localStorage.setItem('interview_analyzer_api_key', key); }
+function saveDeepseekKey(key) { state.deepseekKey = key; localStorage.setItem('interview_analyzer_deepseek_key', key); }
+function saveProvider(provider) { state.provider = provider; localStorage.setItem('interview_analyzer_provider', provider); }
+
+// ===== NAVIGATION =====
+function navigateTo(page, data) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  if (page === 'home') {
+    document.getElementById('page-home').classList.add('active');
+    window.location.hash = '#home';
+  } else if (page === 'result') {
+    document.getElementById('page-result').classList.add('active');
+    window.location.hash = '#result';
+    if (data) {
+      state.currentAnalysis = data;
+      state.activeTab = 'overview';
+    }
+    renderResultPage();
+    // Render radar chart after DOM is ready
+    setTimeout(() => { if (state.currentAnalysis) renderRadarChart(state.currentAnalysis); }, 500);
+  } else if (page === 'history') {
+    document.getElementById('page-history').classList.add('active');
+    window.location.hash = '#history';
+    renderHistory();
+  } else if (page === 'detail') {
+    document.getElementById('page-detail').classList.add('active');
+    window.location.hash = '#detail/' + (data?.id || '');
+    if (data) renderDetail(data);
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function handleHash() {
+  const hash = window.location.hash;
+  if (hash.startsWith('#detail/')) {
+    const id = hash.replace('#detail/', '');
+    const record = state.history.find(h => h.id === id);
+    if (record) navigateTo('detail', record); else navigateTo('home');
+  } else if (hash === '#history') {
+    navigateTo('history');
+  } else if (hash === '#result') {
+    if (!state.currentAnalysis) navigateTo('home'); else navigateTo('result');
+  } else {
+    navigateTo('home');
+  }
+}
+window.addEventListener('hashchange', handleHash);
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ===== CONFIRM =====
+function showConfirm() {
+  if (state.history.length === 0) { showToast('没有可清空的记录'); return; }
+  document.getElementById('confirmOverlay').classList.add('show');
+}
+function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('show'); }
+function confirmClear() {
+  state.history = [];
+  saveHistory();
+  document.getElementById('confirmOverlay').classList.remove('show');
+  renderHistory();
+  showToast('已清空全部历史记录 ✅');
+}
+
+// ===== SETTINGS =====
+function toggleSettings() { document.getElementById('settingsPanel').classList.toggle('open'); }
+function switchProvider(provider) {
+  state.provider = provider;
+  saveProvider(provider);
+  const btnA = document.getElementById('btnAnthropic');
+  const btnD = document.getElementById('btnDeepseek');
+  const grpA = document.getElementById('keyGroupAnthropic');
+  const grpD = document.getElementById('keyGroupDeepseek');
+  if (btnA) btnA.classList.toggle('active', provider === 'anthropic');
+  if (btnD) btnD.classList.toggle('active', provider === 'deepseek');
+  if (grpA) grpA.style.display = provider === 'anthropic' ? '' : 'none';
+  if (grpD) grpD.style.display = provider === 'deepseek' ? '' : 'none';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const akEl = document.getElementById('inputAnthropicKey');
+  const dkEl = document.getElementById('inputDeepseekKey');
+  if (akEl) akEl.addEventListener('input', function() { saveApiKey(this.value.trim()); });
+  if (dkEl) dkEl.addEventListener('input', function() { saveDeepseekKey(this.value.trim()); });
+});
+
+// ===== VALIDATION =====
+function validateInputs() {
+  const jobTitle = document.getElementById('inputJob').value.trim();
+  const interviewNotes = document.getElementById('inputNotes').value.trim();
+  if (!jobTitle) { showToast('请填写目标岗位'); document.getElementById('inputJob').focus(); return null; }
+  if (!interviewNotes || interviewNotes.length < 20) { showToast('面经内容太短，至少 20 个字才能有效分析'); document.getElementById('inputNotes').focus(); return null; }
+  return { jobTitle, interviewNotes };
+}
+
+// ===== LOADING =====
+function animateLoadingSteps() {
+  const steps = ['step1','step2','step3'];
+  const delays = [800, 2200, 4000];
+  steps.forEach((id, i) => { setTimeout(() => { const el = document.getElementById(id); if (el) el.classList.add('active'); }, delays[i]); });
+  [1,2].forEach(i => { setTimeout(() => { const prev = document.getElementById(steps[i-1]); if (prev) { prev.classList.remove('active'); prev.classList.add('done'); } }, delays[i]); });
+  setTimeout(() => { const last = document.getElementById(steps[2]); if (last) { last.classList.remove('active'); last.classList.add('done'); } }, 5500);
+}
+
+// ===== API CALL =====
+async function startAnalysis() {
+  const inputs = validateInputs();
+  if (!inputs) return;
+
+  const submitBtn = document.getElementById('submitBtn');
+  const inputJob = document.getElementById('inputJob');
+  const inputNotes = document.getElementById('inputNotes');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span style="display:inline-block;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.3);animation:pulse 1.8s ease-in-out infinite;"></span> 分析中…';
+  inputJob.disabled = true;
+  inputNotes.disabled = true;
+  loadingOverlay.classList.add('active');
+  loadingOverlay.scrollIntoView({ behavior: 'smooth' });
+
+  ['step1','step2','step3'].forEach(id => { const el = document.getElementById(id); if (el) { el.classList.remove('active','done'); } });
+  animateLoadingSteps();
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (state.provider === 'deepseek' && state.deepseekKey) { headers['x-deepseek-key'] = state.deepseekKey; }
+    else if (state.apiKey) { headers['x-api-key'] = state.apiKey; }
+
+    const response = await fetch('/api/analyze', {
+      method: 'POST', headers,
+      body: JSON.stringify({ jobTitle: inputs.jobTitle, interviewNotes: inputs.interviewNotes, provider: state.provider }),
+    });
+
+    const data = await response.json();
+    if (!response.ok) { throw new Error(data.error || `请求失败 (${response.status})`); }
+
+    state.currentAnalysis = { ...data, _jobTitle: inputs.jobTitle, _interviewNotes: inputs.interviewNotes };
+    navigateTo('result', state.currentAnalysis);
+  } catch (err) {
+    console.error('Analysis error:', err);
+    showToast('❌ ' + (err.message || '分析失败，请重试'));
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '✨ 开始分析';
+    inputJob.disabled = false;
+    inputNotes.disabled = false;
+    loadingOverlay.classList.remove('active');
+    ['step1','step2','step3'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('active','done'); });
+  }
+}
+
+// ===== RESULT PAGE — Master Renderer =====
+function renderResultPage() {
+  const container = document.getElementById('resultContent');
+  const data = state.currentAnalysis;
+  if (!data) return;
+
+  const active = state.activeTab || 'overview';
+
+  container.innerHTML = `
+    <div class="tab-bar fade-in-up">
+      <button class="tab-btn ${active==='overview'?'tab-btn--active':''}" data-tab="overview"><span class="tab-icon">📊</span> 总览</button>
+      <button class="tab-btn ${active==='skills'?'tab-btn--active':''}" data-tab="skills"><span class="tab-icon">🎯</span> 能力分析</button>
+      <button class="tab-btn ${active==='gaps'?'tab-btn--active':''}" data-tab="gaps"><span class="tab-icon">🔴</span> 短板分析</button>
+      <button class="tab-btn ${active==='roadmap'?'tab-btn--active':''}" data-tab="roadmap"><span class="tab-icon">📅</span> 学习计划</button>
+      <button class="tab-btn ${active==='history'?'tab-btn--active':''}" data-tab="history"><span class="tab-icon">📋</span> 历史记录</button>
+    </div>
+    <!-- Action Buttons -->
+    <div class="btn-row fade-in-up" style="margin-bottom:20px;margin-top:0;">
+      <button class="btn btn-primary btn-sm" onclick="saveCurrentAnalysis()">💾 保存分析结果</button>
+      <button class="btn btn-secondary btn-sm" onclick="copyResult()">📋 一键复制结果</button>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('home')">➕ 开始新的分析</button>
+    </div>
+    <div class="tab-panel ${active==='overview'?'active':''}" id="panel-overview">${renderOverviewTab(data)}</div>
+    <div class="tab-panel ${active==='skills'?'active':''}" id="panel-skills">${renderSkillsTab(data)}</div>
+    <div class="tab-panel ${active==='gaps'?'active':''}" id="panel-gaps">${renderGapsTab(data)}</div>
+    <div class="tab-panel ${active==='roadmap'?'active':''}" id="panel-roadmap">${renderRoadmapTab(data)}</div>
+    <div class="tab-panel ${active==='history'?'active':''}" id="panel-history">${renderHistoryTab()}</div>
+  `;
+
+  // Score bar animation
+  setTimeout(() => {
+    container.querySelectorAll('.cap-score-fill').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0%';
+      requestAnimationFrame(() => { bar.style.width = w; });
+    });
+  }, 100);
+}
+
+// ===== TAB SWITCHING =====
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  const data = state.currentAnalysis;
+  if (!data) return;
+
+  // Dispose radar if switching away from overview
+  if (tabId !== 'overview') disposeRadarChart();
+
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('tab-btn--active', b.dataset.tab === tabId));
+
+  // Update panels — only show the active one
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('panel-' + tabId);
+  if (panel) panel.classList.add('active');
+
+  // Re-render radar if switching to overview
+  if (tabId === 'overview') {
+    setTimeout(() => renderRadarChart(data), 300);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.addEventListener('click', function(e) {
+  const tabBtn = e.target.closest('.tab-btn');
+  if (tabBtn && tabBtn.dataset.tab) {
+    e.preventDefault();
+    switchTab(tabBtn.dataset.tab);
+  }
+});
+
+// ===== OVERVIEW TAB — Score Card + Radar + Summary + Highlights =====
+function renderOverviewTab(data) {
+  const score = data.competitivenessScore || calculateFallbackScore(data);
+  const percentile = data.percentile || Math.round(score * 0.75);
+  const topStrengths = (data.topStrengths && data.topStrengths.length > 0) ? data.topStrengths : getTopCapabilities(data, 2);
+  const keyGaps = (data.keyGaps && data.keyGaps.length > 0) ? data.keyGaps : getWeakCapabilities(data, 2);
+  const recommendation = data.recommendation || `预计持续学习可提升至 ${Math.min(99, score + 7)} 分`;
+
+  return `
+    <!-- Score Card -->
+    <div class="glass-card score-card fade-in-up delay-1">
+      <div class="score-ring-wrap">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <circle cx="65" cy="65" r="56" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="8"/>
+          <circle cx="65" cy="65" r="56" fill="none" stroke="${getScoreColor(score)}" stroke-width="8"
+                  stroke-dasharray="${score * 3.52} 352" stroke-linecap="round"
+                  transform="rotate(-90 65 65)" style="transition: stroke-dasharray 1.2s cubic-bezier(0.34,1.56,0.64,1);"/>
+        </svg>
+        <div class="score-ring-text">
+          <span class="score-number">${score}</span>
+          <span class="score-total">/100</span>
+        </div>
+      </div>
+      <div class="score-info">
+        <div class="score-percentile">🏆 超越 <strong>${percentile}%</strong> 候选人</div>
+        <div>
+          <span class="score-label">优势能力</span>
+          <div class="score-strengths">${topStrengths.map(s => `<span class="tag tag--success">${escapeHtml(s.name)} ${s.score}/5</span>`).join('')}</div>
+        </div>
+        <div>
+          <span class="score-label">主要短板</span>
+          <div class="score-gaps-preview">${keyGaps.map(g => `<span class="tag tag--danger">${escapeHtml(g.name)} ${g.score}/5</span>`).join('')}</div>
+        </div>
+        <div class="score-recommendation">💡 ${escapeHtml(recommendation)}</div>
+      </div>
+    </div>
+
+    <!-- Radar Chart -->
+    <div class="glass-card fade-in-up delay-2" style="padding:20px;margin-bottom:20px;">
+      <div class="section-title"><span class="emoji">🎯</span> 能力画像雷达图</div>
+      <div class="radar-chart-container" id="radarChart"></div>
+    </div>
+
+    <!-- Summary -->
+    <div class="glass-card summary-banner fade-in-up delay-2">
+      <p style="font-size:1rem;font-weight:600;line-height:1.5;">📋 ${escapeHtml(data.summary || '分析完成')}</p>
+    </div>
+
+    <!-- Quick Highlights / Lowlights preview -->
+    ${renderHighlightsLowlightsCompact(data)}
+  `;
+}
+
+function calculateFallbackScore(data) {
+  const caps = data.capabilities || [];
+  if (caps.length === 0) return 50;
+  return Math.round(caps.reduce((s, c) => s + (c.score || 3) * 20, 0) / caps.length);
+}
+
+function getScoreColor(score) {
+  if (score >= 80) return 'var(--success)';
+  if (score >= 60) return 'var(--warning)';
+  return 'var(--danger)';
+}
+
+function getTopCapabilities(data, n) {
+  return (data.capabilities || []).filter(c => !c.isWeakness).sort((a, b) => b.score - a.score).slice(0, n);
+}
+
+function getWeakCapabilities(data, n) {
+  return (data.capabilities || []).filter(c => c.isWeakness).sort((a, b) => a.score - b.score).slice(0, n);
+}
+
+function renderHighlightsLowlightsCompact(data) {
+  const highlights = data.highlights || [];
+  const lowlights = data.lowlights || [];
+  if (highlights.length === 0 && lowlights.length === 0) return '';
+  return `
+    <div class="hl-grid fade-in-up delay-3">
+      ${highlights.length ? `<div class="hl-box good"><h4>✅ 表现亮点</h4><ul>${highlights.map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul></div>` : ''}
+      ${lowlights.length ? `<div class="hl-box bad"><h4>⚠️ 不足之处</h4><ul>${lowlights.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul></div>` : ''}
+    </div>
+  `;
+}
+
+// ===== SKILLS TAB — Capability Cards + Evidence Chain ONLY =====
+function renderSkillsTab(data) {
+  const capabilities = data.capabilities || [];
+  if (capabilities.length === 0) {
+    return `<div class="empty-state fade-in-up"><div class="empty-icon">📭</div><p>暂无能力数据</p></div>`;
+  }
+  return `
+    <div class="section-title fade-in-up"><span class="emoji">🎯</span> 能力诊断 — 点击展开评分依据</div>
+    <div class="capability-grid fade-in-up delay-1">
+      ${capabilities.map(c => renderCapabilityCard(c)).join('')}
+    </div>
+  `;
+}
+
+function renderCapabilityCard(cap) {
+  const score = cap.score || 3;
+  const scorePercent = (score / 5) * 100;
+  const hasEvidence = cap.evidenceChain && cap.evidenceChain.userAnswer;
+
+  return `
+    <div class="cap-card ${cap.isWeakness ? 'weakness' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:start;">
+        <div class="cap-name">${escapeHtml(cap.name)}</div>
+        ${cap.isWeakness ? '<span class="tag tag--danger">短板</span>' : ''}
+      </div>
+      <div class="cap-comment">${escapeHtml(cap.comment || '')}</div>
+      <div class="cap-score-bar">
+        <div class="cap-score-fill score-${score}" style="width:${scorePercent}%"></div>
+      </div>
+      <div class="cap-score-label"><span>${score}/5</span><span>${scoreLabel(score)}</span></div>
+      ${cap.improvementValue ? `<div class="cap-improve">💡 ${escapeHtml(cap.improvementValue)}</div>` : ''}
+      ${hasEvidence ? renderEvidenceChain(cap.evidenceChain) : '<div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;">暂无评分依据</div>'}
+    </div>
+  `;
+}
+
+function scoreLabel(s) {
+  if (s <= 1) return '严重不足'; if (s === 2) return '有明显短板'; if (s === 3) return '基本合格'; if (s === 4) return '良好'; return '优秀';
+}
+
+function renderEvidenceChain(chain) {
+  if (!chain) return '';
+  const checklist = chain.checklist || [];
+  const missingPoints = chain.missingPoints || [];
+  return `
+    <details class="evidence-chain">
+      <summary class="evidence-toggle">查看评分依据</summary>
+      <div class="evidence-body">
+        ${chain.userAnswer ? `<div class="evidence-section"><h5>📝 你的原始回答</h5><blockquote>${escapeHtml(chain.userAnswer)}</blockquote></div>` : ''}
+        ${checklist.length ? `<div class="evidence-section"><h5>✅ 面试官期望 (${checklist.length}项)</h5><ul class="checklist">${checklist.map(point => { const isMissed = missingPoints.includes(point); return `<li class="${isMissed?'missed':'met'}">${isMissed?'☐':'☑'} ${escapeHtml(point)}${isMissed?'<span class="tag--missed">缺失</span>':''}</li>`; }).join('')}</ul></div>` : ''}
+        ${chain.goodExample ? `<div class="evidence-section"><h5>💡 优秀回答示例</h5><div class="good-example">${escapeHtml(chain.goodExample)}</div></div>` : ''}
+        ${chain.scoringRationale ? `<div class="evidence-section"><h5>🧠 评分依据</h5><p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;">${escapeHtml(chain.scoringRationale)}</p></div>` : ''}
+      </div>
+    </details>
+  `;
+}
+
+// ===== GAPS TAB — Gap Cards ONLY =====
+function renderGapsTab(data) {
+  const gaps = data.topGaps || [];
+  if (gaps.length === 0) {
+    return `<div class="empty-state fade-in-up"><div class="empty-icon">🎉</div><p>没有明显的短板需要关注</p></div>`;
+  }
+  const priorityOrder = { '高': 0, '中': 1, '低': 2 };
+  const sorted = [...gaps].sort((a, b) => (priorityOrder[a.priority] ?? 3) - (priorityOrder[b.priority] ?? 3));
+
+  return `
+    <div class="section-title fade-in-up"><span class="emoji">🔴</span> 短板分析 — 按优先级排序</div>
+    <div class="gap-list fade-in-up delay-1">
+      ${sorted.map((g, i) => renderGapCard(g, i + 1)).join('')}
+    </div>
+  `;
+}
+
+function renderGapCard(gap, rank) {
+  const cl = gap.currentLevel || 30;
+  const tl = gap.targetLevel || 85;
+  const ti = gap.timeInvestment || 15;
+  const roi = gap.roi || 3;
+  const priority = gap.priority || '中';
+  const pColor = priority === '高' ? 'var(--danger)' : priority === '中' ? '#B45309' : 'var(--text-muted)';
+
+  return `
+    <div class="gap-item">
+      <div class="gap-header">
+        <span class="gap-rank">#${rank}</span>
+        <span class="gap-name">${escapeHtml(gap.name)}</span>
+        <span class="tag" style="background:${pColor}20;color:${pColor};">优先级: ${priority}</span>
+      </div>
+      <div class="gap-level-bar">
+        <span class="gap-level-label" style="color:var(--danger);">当前 ${cl}</span>
+        <div style="flex:1;"><div class="progress-bar"><div class="progress-bar__fill ${cl < 40 ? 'progress-bar__fill--danger' : 'progress-bar__fill--warning'}" style="width:${cl}%;"></div></div></div>
+        <span class="gap-level-label" style="color:var(--success);">目标 ${tl}</span>
+      </div>
+      <div class="gap-meta">
+        <span class="tag tag--muted">⏱ 预计投入: ${ti} 小时</span>
+        <span class="tag tag--warning">⭐ ROI: ${'★'.repeat(Math.min(5,roi))}${'☆'.repeat(Math.max(0,5-roi))}</span>
+      </div>
+      ${gap.why ? `<div class="gap-why"><strong>📋 依据：</strong>${escapeHtml(gap.why)}</div>` : ''}
+      ${gap.improvement ? `<div class="gap-improve"><strong>📈 提升价值：</strong>${escapeHtml(gap.improvement)}</div>` : ''}
+    </div>
+  `;
+}
+
+// ===== ROADMAP TAB — Study Plan ONLY =====
+function renderRoadmapTab(data) {
+  const sp = data.studyPlan || {};
+  const plan = sp.fastTrack;
+  if (!plan || !plan.weeks) {
+    return `<div class="empty-state fade-in-up"><div class="empty-icon">📅</div><p>暂无学习计划数据</p></div>`;
+  }
+
+  const allTasks = plan.weeks.flatMap(w => w.tasks || []);
+  const doneTasks = allTasks.filter(t => state.taskProgress[t.id || '']).length;
+  const totalTasks = allTasks.length;
+  const overallProgress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+  return `
+    <div class="fade-in-up delay-1">
+      <div class="section-title"><span class="emoji">⚡</span> ${escapeHtml(plan.name || '快速补短版')}</div>
+      <div class="glass-card" style="padding:16px 20px;margin-bottom:20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:0.85rem;font-weight:600;">📊 总体进度</span>
+          <span style="font-size:0.85rem;font-weight:700;color:var(--accent);">${overallProgress}%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-bar__fill" style="width:${overallProgress}%;"></div></div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:6px;">${doneTasks}/${totalTasks} 项任务已完成</div>
+      </div>
+      <div class="week-timeline">${plan.weeks.map(w => renderWeekBlock(w)).join('')}</div>
+    </div>
+  `;
+}
+
+function renderWeekBlock(week) {
+  const tasks = week.tasks || [];
+  const done = tasks.filter(t => state.taskProgress[t.id || '']).length;
+  const total = tasks.length;
+  const progress = total > 0 ? Math.round((done / total) * 100) : 0;
+  return `
+    <div class="week-block">
+      <div class="week-header">
+        <span class="tag tag--primary">第${week.week}周</span>
+        <span class="week-title">${escapeHtml(week.title || '')}</span>
+      </div>
+      ${week.goal ? `<div class="week-goal">🎯 ${escapeHtml(week.goal)}</div>` : ''}
+      <div class="task-list">${tasks.map(t => renderTaskItem(t, week.week)).join('')}</div>
+      <div class="week-progress">
+        <span class="week-progress-label">进度 ${progress}%</span>
+        <div class="progress-bar"><div class="progress-bar__fill ${progress===100?'progress-bar__fill--success':''}" style="width:${progress}%;"></div></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTaskItem(task, weekNum) {
+  const taskId = task.id || `task_w${weekNum}_${Math.random().toString(36).slice(2,6)}`;
+  const isChecked = state.taskProgress[taskId] || false;
+  const taskText = typeof task === 'string' ? task : (task.text || '');
+  return `
+    <div class="task-item ${isChecked?'task-item--done':''}">
+      <label class="task-checkbox">
+        <input type="checkbox" data-task-id="${taskId}" ${isChecked?'checked':''}>
+        <span class="task-text">${escapeHtml(taskText)}</span>
+      </label>
+    </div>
+  `;
+}
+
+
+
+// Task checkbox change
+document.addEventListener('change', function(e) {
+  if (e.target.matches('.task-checkbox input[type="checkbox"]')) {
+    const taskId = e.target.dataset.taskId;
+    if (taskId) {
+      setTaskProgress(taskId, e.target.checked);
+      refreshWeekProgress(e.target);
+    }
+  }
+});
+
+function refreshWeekProgress(target) {
+  const weekBlock = target.closest('.week-block');
+  if (!weekBlock) return;
+  const cbs = weekBlock.querySelectorAll('.task-checkbox input[type="checkbox"]');
+  const total = cbs.length;
+  const done = [...cbs].filter(cb => cb.checked).length;
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  const fill = weekBlock.querySelector('.progress-bar__fill');
+  const label = weekBlock.querySelector('.week-progress-label');
+  if (fill) { fill.style.width = pct + '%'; fill.classList.toggle('progress-bar__fill--success', pct === 100); }
+  if (label) label.textContent = `进度 ${pct}%`;
+  weekBlock.querySelectorAll('.task-item').forEach(item => {
+    const cb = item.querySelector('input[type="checkbox"]');
+    item.classList.toggle('task-item--done', cb && cb.checked);
+  });
+  // Update overall
+  const allCbs = document.querySelectorAll('#resultContent .task-checkbox input[type="checkbox"]');
+  const allDone = [...allCbs].filter(cb => cb.checked).length;
+  const allPct = allCbs.length > 0 ? Math.round((allDone/allCbs.length)*100) : 0;
+  const overallCard = document.querySelector('#resultContent .glass-card .progress-bar__fill');
+  if (overallCard) {
+    overallCard.style.width = allPct + '%';
+    const pctSpan = document.querySelector('#resultContent .glass-card span[style*="color:var(--accent)"]');
+    if (pctSpan) pctSpan.textContent = allPct + '%';
+    const statusText = document.querySelector('#resultContent .glass-card div[style*="font-size:0.75rem"]');
+    if (statusText) statusText.textContent = `${allDone}/${allCbs.length} 项任务已完成`;
+  }
+}
+
+// ===== HISTORY TAB (within result page) — Saved History List =====
+function renderHistoryTab() {
+  loadHistory();
+  if (state.history.length === 0) {
+    return `<div class="empty-state"><div class="empty-icon">📭</div><p>还没有保存的分析记录</p><p style="font-size:0.8rem;color:var(--text-muted);">分析完成后点击"保存到历史"即可在这里查看</p></div>`;
+  }
+  return `
+    <div class="history-list">
+      ${state.history.map(record => {
+        const caps = record.analysis?.capabilities || [];
+        const weaknesses = caps.filter(c => c.isWeakness).slice(0, 3);
+        const date = new Date(record.date);
+        const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+        const score = record.analysis?.competitivenessScore || '';
+        return `
+          <div class="history-item" onclick="viewHistoryDetail('${record.id}')">
+            <div>
+              <div class="hi-date">${dateStr} ${score ? '· 得分: '+score+'/100' : ''}</div>
+              <div class="hi-title">${escapeHtml(record.jobTitle || '未命名')}</div>
+              ${weaknesses.length ? `<div class="hi-weakness-tags">${weaknesses.map(w => `<span class="hi-tag">${escapeHtml(w.name)}</span>`).join('')}</div>` : ''}
+            </div>
+            <span style="font-size:1.2rem;color:var(--text-muted);">→</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function viewHistoryDetail(id) {
+  const record = state.history.find(h => h.id === id);
+  if (!record) return;
+  state.currentAnalysis = { ...record.analysis, _jobTitle: record.jobTitle, _interviewNotes: record.interviewNotes };
+  navigateTo('result');
+}
+
+// ===== HISTORY PAGE (standalone /#history) =====
+function renderHistory() {
+  loadHistory();
+  const listC = document.getElementById('historyList');
+  const emptyC = document.getElementById('historyEmpty');
+  const clearBtn = document.getElementById('clearAllBtn');
+  if (!listC) return;
+
+  if (state.history.length === 0) {
+    listC.innerHTML = '';
+    if (emptyC) emptyC.style.display = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    return;
+  }
+  if (emptyC) emptyC.style.display = 'none';
+  if (clearBtn) clearBtn.style.display = '';
+
+  listC.innerHTML = state.history.map(record => {
+    const caps = record.analysis?.capabilities || [];
+    const weaknesses = caps.filter(c => c.isWeakness).slice(0, 3);
+    const date = new Date(record.date);
+    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+    const score = record.analysis?.competitivenessScore || '';
+    return `
+      <div class="history-item" onclick="viewDetail('${record.id}')">
+        <div>
+          <div class="hi-date">${dateStr} ${score ? '· 得分: '+score+'/100' : ''}</div>
+          <div class="hi-title">${escapeHtml(record.jobTitle || '未命名')}</div>
+          ${weaknesses.length ? `<div class="hi-weakness-tags">${weaknesses.map(w => `<span class="hi-tag">${escapeHtml(w.name)}</span>`).join('')}</div>` : ''}
+        </div>
+        <span style="font-size:1.2rem;color:var(--text-muted);">→</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function viewDetail(id) {
+  const record = state.history.find(h => h.id === id);
+  if (record) navigateTo('detail', record);
+}
+
+// ===== DETAIL PAGE =====
+function renderDetail(record) {
+  const container = document.getElementById('detailContent');
+  const data = record.analysis;
+  if (!data) { container.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted);">记录数据缺失</p>'; return; }
+  container.innerHTML = `
+    <div class="glass-card" style="padding:16px 20px;margin-bottom:20px;">
+      <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(record.jobTitle)} · ${new Date(record.date).toLocaleString('zh-CN')}</div>
+    </div>
+    ${renderOverviewTab(data)}
+    <div style="margin-top:20px;">${renderSkillsTab(data)}</div>
+    <div style="margin-top:20px;">${renderGapsTab(data)}</div>
+    <div style="margin-top:20px;">${renderRoadmapTab(data)}</div>
+  `;
+  setTimeout(() => {
+    container.querySelectorAll('.cap-score-fill').forEach(bar => { const w = bar.style.width; bar.style.width = '0%'; requestAnimationFrame(() => { bar.style.width = w; }); });
+  }, 100);
+  setTimeout(() => renderRadarChart(data), 300);
+}
+
+// ===== SAVE & COPY =====
+function saveCurrentAnalysis() {
+  if (!state.currentAnalysis) return;
+  const record = {
+    id: generateId(),
+    date: new Date().toISOString(),
+    jobTitle: state.currentAnalysis._jobTitle || '',
+    interviewNotes: state.currentAnalysis._interviewNotes || '',
+    analysis: state.currentAnalysis,
+  };
+  state.history.unshift(record);
+  saveHistory();
+  showToast('已保存到历史记录 ✅');
+}
+
+function copyResult() {
+  if (!state.currentAnalysis) return;
+  const data = state.currentAnalysis;
+  let text = `【JobGPS AI 分析报告】\n\n📋 ${data.summary || ''}\n📊 综合得分: ${data.competitivenessScore || calculateFallbackScore(data)}/100\n🏆 超越: ${data.percentile || Math.round(calculateFallbackScore(data)*0.75)}% 候选人\n\n`;
+  (data.capabilities||[]).forEach(c => { text += `  ${c.name}: ${'★'.repeat(c.score||0)}${'☆'.repeat(5-(c.score||0))} ${c.isWeakness?'[短板]':''}\n`; });
+  text += `\n🔴 主要短板:\n`;
+  (data.topGaps||[]).slice(0,3).forEach(g => { text += `  - ${g.name}: ${g.why||g.improvement||''}\n`; });
+  navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板 📋')).catch(() => showToast('复制失败'));
+}
+
+// ===== RADAR CHART =====
+let radarChartInst = null;
+
+function renderRadarChart(data) {
+  const container = document.getElementById('radarChart');
+  if (!container || typeof echarts === 'undefined') return;
+  if (!data) return;
+
+  let dimensions = data?.roleProfile?.dimensions || [];
+  if (dimensions.length === 0) {
+    const caps = data?.capabilities || [];
+    if (caps.length === 0) return;
+    dimensions = caps.map(c => ({ name: c.name, userLevel: (c.score||3)*20, requirementLevel: 80 }));
+  }
+
+  // Map text levels to numbers
+  const mapped = dimensions.map(d => ({
+    name: d.name,
+    userLevel: typeof d.userLevel === 'number' ? d.userLevel : mapTextLevel(d.userLevel),
+    requirementLevel: typeof d.requirementLevel === 'number' ? d.requirementLevel : 80,
+  }));
+
+  if (radarChartInst) { radarChartInst.dispose(); radarChartInst = null; }
+
+  radarChartInst = echarts.init(container);
+  radarChartInst.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { data: ['你的水平', '岗位要求'], bottom: 5, textStyle: { fontSize: 12, color: '#5B5B7A' } },
+    radar: {
+      center: ['50%', '48%'],
+      radius: '62%',
+      indicator: mapped.map(d => ({ name: d.name, max: 100 })),
+      axisName: { color: '#5B5B7A', fontSize: 12, fontWeight: 500 },
+      splitArea: { areaStyle: { color: ['rgba(124,92,252,0.02)', 'rgba(124,92,252,0.04)'] } },
+    },
+    series: [{
+      type: 'radar',
+      emphasis: { lineStyle: { width: 3 } },
+      data: [
+        { value: mapped.map(d => d.userLevel), name: '你的水平',
+          areaStyle: { color: 'rgba(124,92,252,0.2)' }, lineStyle: { color: '#7C5CFC', width: 2 }, itemStyle: { color: '#7C5CFC' } },
+        { value: mapped.map(d => d.requirementLevel), name: '岗位要求',
+          areaStyle: { color: 'rgba(239,68,68,0.06)' }, lineStyle: { color: '#EF4444', width: 2, type: 'dashed' }, itemStyle: { color: '#EF4444' } },
+      ],
+    }],
+  });
+
+  const handler = () => { if (radarChartInst) radarChartInst.resize(); };
+  window.addEventListener('resize', handler);
+  container._rh = handler;
+}
+
+function disposeRadarChart() {
+  const container = document.getElementById('radarChart');
+  if (container && container._rh) { window.removeEventListener('resize', container._rh); container._rh = null; }
+  if (radarChartInst) { radarChartInst.dispose(); radarChartInst = null; }
+}
+
+// ===== UTILITY =====
+function escapeHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function generateId() { return 'an_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8); }
+function mapTextLevel(l) {
+  if (typeof l === 'number') return l;
+  return { '薄弱': 25, '一般': 50, '良好': 75, '优秀': 90 }[l] || 50;
+}
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown', function(e) {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+    const homePage = document.getElementById('page-home');
+    if (homePage && homePage.classList.contains('active')) { e.preventDefault(); startAnalysis(); }
+  }
+});
+
+// ===== INIT =====
+function init() { loadHistory(); loadTaskProgress(); loadApiKey(); handleHash(); }
+init();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+</body>
+</html>
