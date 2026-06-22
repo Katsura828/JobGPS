@@ -596,26 +596,15 @@ details[open] > .evidence-toggle::before { transform: rotate(90deg); }
 - 整体的感受如何？"></textarea>
       </div>
 
-      <div class="settings-toggle">
-        <button onclick="toggleSettings()" id="settingsBtn">⚙️ API 设置</button>
-      </div>
-      <div class="settings-panel" id="settingsPanel">
-        <div style="display:flex;gap:8px;margin-bottom:10px;">
-          <button class="provider-btn active" id="btnAnthropic" onclick="switchProvider('anthropic')">🔮 Anthropic</button>
-          <button class="provider-btn" id="btnDeepseek" onclick="switchProvider('deepseek')">🐋 DeepSeek</button>
-        </div>
-        <div id="keyGroupAnthropic">
-          <input type="password" class="input-field" id="inputAnthropicKey" placeholder="输入 Anthropic API Key (sk-ant-...)" autocomplete="off">
-        </div>
-        <div id="keyGroupDeepseek" style="display:none;">
-          <input type="password" class="input-field" id="inputDeepseekKey" placeholder="输入 DeepSeek API Key (sk-...)" autocomplete="off">
-        </div>
-        <div style="font-size:0.73rem;color:var(--text-muted);margin-top:8px;">🔒 Key 仅保存在你的浏览器本地</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span id="usageDisplay" style="font-size:0.85rem;font-weight:600;">🎁 免费剩余 <strong>3</strong>/3 次</span>
+        <a href="#history" class="btn btn-ghost btn-sm">📋 查看历史记录</a>
       </div>
 
       <button class="btn btn-primary btn-block" id="submitBtn" onclick="startAnalysis()">✨ 开始分析</button>
-      <div style="text-align:center;margin-top:14px;">
-        <a href="#history" class="btn btn-ghost btn-sm">📋 查看历史记录</a>
+      <div id="limitMessage" style="display:none;text-align:center;margin-top:16px;padding:16px;background:var(--glass-bg);border-radius:var(--radius-md);border:1px solid var(--glass-border);">
+        <p style="font-size:1rem;font-weight:600;color:var(--text-muted);">🔒 功能开发中</p>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:6px;">免费体验次数已用完，敬请期待更多功能</p>
       </div>
     </div>
 
@@ -666,9 +655,8 @@ details[open] > .evidence-toggle::before { transform: rotate(90deg); }
 const state = {
   currentAnalysis: null,
   history: [],
-  apiKey: '',
-  deepseekKey: '',
-  provider: 'anthropic',
+  clientId: '',
+  usage: { remaining: 3, limit: 3, count: 0 },
   activeTab: 'overview',
   activePlan: 'fastTrack',
   taskProgress: {},
@@ -691,19 +679,41 @@ function setTaskProgress(taskId, checked) {
   state.taskProgress[taskId] = checked;
   saveTaskProgress();
 }
-function loadApiKey() {
-  state.apiKey = localStorage.getItem('interview_analyzer_api_key') || '';
-  state.deepseekKey = localStorage.getItem('interview_analyzer_deepseek_key') || '';
-  state.provider = localStorage.getItem('interview_analyzer_provider') || 'anthropic';
-  const akEl = document.getElementById('inputAnthropicKey');
-  if (akEl) akEl.value = state.apiKey;
-  const dkEl = document.getElementById('inputDeepseekKey');
-  if (dkEl) dkEl.value = state.deepseekKey;
-  switchProvider(state.provider);
+function loadClientId() {
+  state.clientId = localStorage.getItem('jobgps_client_id') || '';
+  if (!state.clientId) {
+    state.clientId = 'jgps_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('jobgps_client_id', state.clientId);
+  }
+  // 首次加载时从服务器获取使用次数
+  fetchUsage();
 }
-function saveApiKey(key) { state.apiKey = key; localStorage.setItem('interview_analyzer_api_key', key); }
-function saveDeepseekKey(key) { state.deepseekKey = key; localStorage.setItem('interview_analyzer_deepseek_key', key); }
-function saveProvider(provider) { state.provider = provider; localStorage.setItem('interview_analyzer_provider', provider); }
+async function fetchUsage() {
+  try {
+    const resp = await fetch(`/api/usage?clientId=${encodeURIComponent(state.clientId)}`);
+    if (resp.ok) {
+      const data = await resp.json();
+      state.usage = { remaining: data.remaining, limit: data.limit, count: data.count };
+      updateUsageDisplay();
+    }
+  } catch (e) { /* ignore */ }
+}
+function updateUsageDisplay() {
+  const el = document.getElementById('usageDisplay');
+  if (!el) return;
+  const r = state.usage.remaining;
+  if (r > 0) {
+    el.innerHTML = `🎁 免费剩余 <strong>${r}</strong>/${state.usage.limit} 次`;
+    el.style.color = 'var(--accent)';
+    document.getElementById('limitMessage').style.display = 'none';
+    document.getElementById('submitBtn').disabled = false;
+  } else {
+    el.innerHTML = '🔒 功能开发中';
+    el.style.color = 'var(--text-muted)';
+    document.getElementById('limitMessage').style.display = '';
+    document.getElementById('submitBtn').disabled = true;
+  }
+}
 
 // ===== NAVIGATION =====
 function navigateTo(page, data) {
@@ -773,26 +783,8 @@ function confirmClear() {
   showToast('已清空全部历史记录 ✅');
 }
 
-// ===== SETTINGS =====
-function toggleSettings() { document.getElementById('settingsPanel').classList.toggle('open'); }
-function switchProvider(provider) {
-  state.provider = provider;
-  saveProvider(provider);
-  const btnA = document.getElementById('btnAnthropic');
-  const btnD = document.getElementById('btnDeepseek');
-  const grpA = document.getElementById('keyGroupAnthropic');
-  const grpD = document.getElementById('keyGroupDeepseek');
-  if (btnA) btnA.classList.toggle('active', provider === 'anthropic');
-  if (btnD) btnD.classList.toggle('active', provider === 'deepseek');
-  if (grpA) grpA.style.display = provider === 'anthropic' ? '' : 'none';
-  if (grpD) grpD.style.display = provider === 'deepseek' ? '' : 'none';
-}
-document.addEventListener('DOMContentLoaded', () => {
-  const akEl = document.getElementById('inputAnthropicKey');
-  const dkEl = document.getElementById('inputDeepseekKey');
-  if (akEl) akEl.addEventListener('input', function() { saveApiKey(this.value.trim()); });
-  if (dkEl) dkEl.addEventListener('input', function() { saveDeepseekKey(this.value.trim()); });
-});
+// ===== SETTINGS (removed — server-side key is used for free tier) =====
+// 不再需要用户提供 API Key，前3次免费使用服务器端 Key
 
 // ===== VALIDATION =====
 function validateInputs() {
@@ -817,6 +809,12 @@ async function startAnalysis() {
   const inputs = validateInputs();
   if (!inputs) return;
 
+  // 检查剩余次数
+  if (state.usage.remaining <= 0) {
+    showLimitMessage();
+    return;
+  }
+
   const submitBtn = document.getElementById('submitBtn');
   const inputJob = document.getElementById('inputJob');
   const inputNotes = document.getElementById('inputNotes');
@@ -834,16 +832,33 @@ async function startAnalysis() {
 
   try {
     const headers = { 'Content-Type': 'application/json' };
-    if (state.provider === 'deepseek' && state.deepseekKey) { headers['x-deepseek-key'] = state.deepseekKey; }
-    else if (state.apiKey) { headers['x-api-key'] = state.apiKey; }
 
     const response = await fetch('/api/analyze', {
       method: 'POST', headers,
-      body: JSON.stringify({ jobTitle: inputs.jobTitle, interviewNotes: inputs.interviewNotes, provider: state.provider }),
+      body: JSON.stringify({
+        jobTitle: inputs.jobTitle,
+        interviewNotes: inputs.interviewNotes,
+        provider: 'deepseek',
+        clientId: state.clientId,
+      }),
     });
 
     const data = await response.json();
-    if (!response.ok) { throw new Error(data.error || `请求失败 (${response.status})`); }
+
+    // 更新使用次数（缓存命中也会返回 usage）
+    if (data.usage) {
+      state.usage = { remaining: data.usage.remaining, limit: data.usage.limit, count: data.usage.limit - data.usage.remaining };
+      updateUsageDisplay();
+    }
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        // 免费次数用完
+        showLimitMessage();
+        return;
+      }
+      throw new Error(data.error || `请求失败 (${response.status})`);
+    }
 
     state.currentAnalysis = { ...data, _jobTitle: inputs.jobTitle, _interviewNotes: inputs.interviewNotes };
     navigateTo('result', state.currentAnalysis);
@@ -858,6 +873,14 @@ async function startAnalysis() {
     loadingOverlay.classList.remove('active');
     ['step1','step2','step3'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('active','done'); });
   }
+}
+
+function showLimitMessage() {
+  const btn = document.getElementById('submitBtn');
+  const msg = document.getElementById('limitMessage');
+  if (btn) btn.disabled = true;
+  if (msg) msg.style.display = '';
+  showToast('🔒 功能开发中，免费次数已用完');
 }
 
 // ===== RESULT PAGE — Master Renderer =====
@@ -1429,7 +1452,7 @@ document.addEventListener('keydown', function(e) {
 });
 
 // ===== INIT =====
-function init() { loadHistory(); loadTaskProgress(); loadApiKey(); handleHash(); }
+function init() { loadHistory(); loadTaskProgress(); loadClientId(); handleHash(); updateUsageDisplay(); }
 init();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>

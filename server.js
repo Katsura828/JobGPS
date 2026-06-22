@@ -79,7 +79,72 @@ function computeScoreFromExtraction(extraction) {
 // CACHE — Input hash → cached result
 // ============================================================
 const CACHE_DIR = path.join(__dirname, '.cache');
+const USAGE_DIR = path.join(__dirname, '.usage');
 if (!fs.existsSync(CACHE_DIR)) fs.mkdirSync(CACHE_DIR, { recursive: true });
+if (!fs.existsSync(USAGE_DIR)) fs.mkdirSync(USAGE_DIR, { recursive: true });
+
+// ============================================================
+// USAGE TRACKING — Per-client free usage limit (3 uses)
+// ============================================================
+const FREE_USAGE_LIMIT = 3;
+const usageMap = new Map(); // clientId -> { count: number, firstSeen: ISO string }
+
+function getUsageFilePath(clientId) {
+  const hash = crypto.createHash('sha256');
+  hash.update('usage_' + clientId.trim());
+  return path.join(USAGE_DIR, hash.digest('hex').slice(0, 16) + '.json');
+}
+
+function loadUsageFromDisk() {
+  try {
+    const files = fs.readdirSync(USAGE_DIR);
+    files.forEach(f => {
+      if (f.endsWith('.json')) {
+        try {
+          const data = JSON.parse(fs.readFileSync(path.join(USAGE_DIR, f), 'utf-8'));
+          if (data.clientId && typeof data.count === 'number') {
+            usageMap.set(data.clientId, { count: data.count, firstSeen: data.firstSeen });
+          }
+        } catch (e) { /* ignore corrupt file */ }
+      }
+    });
+    console.log(`   免费使用记录: 已加载 ${usageMap.size} 个用户`);
+  } catch (e) { /* ignore */ }
+}
+
+function saveUsageToDisk(clientId, usageData) {
+  try {
+    const filePath = getUsageFilePath(clientId);
+    fs.writeFileSync(filePath, JSON.stringify({
+      clientId,
+      count: usageData.count,
+      firstSeen: usageData.firstSeen,
+    }, null, 2), 'utf-8');
+  } catch (e) { /* ignore */ }
+}
+
+function getUsage(clientId) {
+  if (!clientId) return { count: 0, remaining: FREE_USAGE_LIMIT, limit: FREE_USAGE_LIMIT };
+  const usage = usageMap.get(clientId);
+  if (!usage) return { count: 0, remaining: FREE_USAGE_LIMIT, limit: FREE_USAGE_LIMIT };
+  return {
+    count: usage.count,
+    remaining: Math.max(0, FREE_USAGE_LIMIT - usage.count),
+    limit: FREE_USAGE_LIMIT,
+    firstSeen: usage.firstSeen,
+  };
+}
+
+function incrementUsage(clientId) {
+  if (!clientId) return;
+  let usage = usageMap.get(clientId);
+  if (!usage) {
+    usage = { count: 0, firstSeen: new Date().toISOString() };
+  }
+  usage.count += 1;
+  usageMap.set(clientId, usage);
+  saveUsageToDisk(clientId, usage);
+}
 
 const cacheMap = new Map(); // in-memory cache
 
@@ -385,23 +450,34 @@ function parseJSON(text) {
 // MAIN API ENDPOINT
 // ============================================================
 app.post('/api/analyze', async (req, res) => {
-  const { jobTitle, interviewNotes, provider } = req.body;
+  const { jobTitle, interviewNotes, provider, clientId } = req.body;
 
   if (!jobTitle || !interviewNotes) {
     return res.status(400).json({ error: '请填写目标岗位和面经内容后再提交。' });
   }
 
+  // === USAGE CHECK ===
+  if (clientId) {
+    const usage = getUsage(clientId);
+    if (usage.remaining <= 0) {
+      return res.status(403).json({
+        error: '功能开发中',
+        usage: { count: usage.count, remaining: 0, limit: FREE_USAGE_LIMIT },
+      });
+    }
+  }
+
   const aiProvider = provider || 'anthropic';
+  // 优先使用服务器端环境变量中的 Key（新用户前3次免费使用）
   let apiKey;
   if (aiProvider === 'deepseek') {
-    apiKey = process.env.DEEPSEEK_API_KEY || req.headers['x-deepseek-key'];
+    apiKey = process.env.DEEPSEEK_API_KEY;
   } else {
-    apiKey = process.env.ANTHROPIC_API_KEY || req.headers['x-api-key'];
+    apiKey = process.env.ANTHROPIC_API_KEY;
   }
 
   if (!apiKey) {
-    const keyName = aiProvider === 'deepseek' ? 'DeepSeek API Key' : 'Anthropic API Key';
-    return res.status(401).json({ error: `未配置 ${keyName}。请在页面设置中填入你的 API Key。` });
+    return res.status(500).json({ error: '服务暂未开放，请稍后再试。' });
   }
   apiKey = apiKey.trim();
 
@@ -409,7 +485,11 @@ app.post('/api/analyze', async (req, res) => {
   const cacheKey = getCacheKey(jobTitle, interviewNotes);
   if (cacheMap.has(cacheKey)) {
     console.log(`   ✅ 命中缓存: ${cacheKey}`);
-    return res.json(cacheMap.get(cacheKey));
+    // 缓存命中也计入使用次数（因为用户确实发起了分析请求）
+    if (clientId) incrementUsage(clientId);
+    const result = cacheMap.get(cacheKey);
+    const usage = getUsage(clientId);
+    return res.json({ ...result, usage: { remaining: usage.remaining, limit: usage.limit } });
   }
 
   const userMessage = `【目标岗位】${jobTitle}\n\n【面试复盘/面经内容】\n${interviewNotes}`;
@@ -526,6 +606,11 @@ app.post('/api/analyze', async (req, res) => {
     saveCacheToDisk(cacheKey, result);
     console.log(`   💾 已缓存: ${cacheKey}`);
 
+    // === USAGE INCREMENT ===
+    if (clientId) incrementUsage(clientId);
+    const usage = getUsage(clientId);
+    result.usage = { remaining: usage.remaining, limit: usage.limit };
+
     return res.json(result);
   } catch (err) {
     console.error('Analysis error:', err);
@@ -560,16 +645,29 @@ app.delete('/api/cache', (req, res) => {
 });
 
 // ============================================================
+// USAGE ENDPOINT
+// ============================================================
+app.get('/api/usage', (req, res) => {
+  const clientId = req.query.clientId || '';
+  if (!clientId) {
+    return res.json({ count: 0, remaining: FREE_USAGE_LIMIT, limit: FREE_USAGE_LIMIT });
+  }
+  const usage = getUsage(clientId);
+  res.json(usage);
+});
+
+// ============================================================
 // START SERVER
 // ============================================================
 app.listen(PORT, () => {
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
   const hasDeepSeek = !!process.env.DEEPSEEK_API_KEY;
   loadCacheFromDisk();
+  loadUsageFromDisk();
   console.log(`\n🧠 JobGPS AI — 确定性评分架构`);
   console.log(`   地址: http://localhost:${PORT}`);
   console.log(`   评分: 规则引擎 (确定性) | LLM: 提取+解释 (temp=0)`);
   console.log(`   能力标签库: ${CAPABILITY_TAXONOMY.length}个固定标签`);
-  console.log(`   服务器端 Key: ${hasAnthropic || hasDeepSeek ? '✅ 已配置' : '⚠️  未配置'}`);
+  console.log(`   免费使用: 每用户 ${FREE_USAGE_LIMIT} 次 | 服务器端 Key: ${hasAnthropic || hasDeepSeek ? '✅ 已配置' : '⚠️  未配置'}`);
   console.log();
 });
